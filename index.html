@@ -1,0 +1,1218 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Línea de Tiempo: lic. en Deerecho</title>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;1,400&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet"/>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #030d12;
+      --surface: #071820;
+      --surface2: #0c2233;
+      --teal: #00c9b1;
+      --teal-dim: #00876e;
+      --cyan: #5ef0e8;
+      --text: #e8f4f2;
+      --muted: #6a9aaa;
+      --border: #0f3040;
+      --glow: rgba(0,201,177,0.15);
+    }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'DM Sans', sans-serif;
+      font-weight: 300;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* Animated background */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background:
+        radial-gradient(ellipse 60% 40% at 20% 20%, rgba(0,120,100,0.07) 0%, transparent 70%),
+        radial-gradient(ellipse 50% 60% at 80% 80%, rgba(0,80,120,0.07) 0%, transparent 70%);
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    /* Floating particles */
+    .particles {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      overflow: hidden;
+    }
+
+    .particle {
+      position: absolute;
+      border-radius: 50%;
+      background: var(--teal);
+      opacity: 0;
+      animation: float linear infinite;
+    }
+
+    @keyframes float {
+      0%   { transform: translateY(100vh) scale(0); opacity: 0; }
+      10%  { opacity: 0.4; }
+      90%  { opacity: 0.2; }
+      100% { transform: translateY(-10vh) scale(1); opacity: 0; }
+    }
+
+    /* Header */
+    header {
+      position: relative;
+      z-index: 1;
+      text-align: center;
+      padding: 70px 20px 50px;
+    }
+
+    .label {
+      font-size: 10px;
+      letter-spacing: 0.4em;
+      text-transform: uppercase;
+      color: var(--teal);
+      margin-bottom: 16px;
+      opacity: 0;
+      animation: fadeUp 0.8s ease forwards 0.3s;
+    }
+
+    h1 {
+      font-family: 'Playfair Display', serif;
+      font-size: clamp(2.2rem, 6vw, 4.5rem);
+      font-weight: 400;
+      line-height: 1.1;
+      opacity: 0;
+      animation: fadeUp 0.9s ease forwards 0.5s;
+    }
+
+    h1 span {
+      font-style: italic;
+      color: var(--cyan);
+    }
+
+    .subtitle {
+      margin-top: 16px;
+      font-size: 14px;
+      color: var(--muted);
+      letter-spacing: 0.05em;
+      opacity: 0;
+      animation: fadeUp 0.8s ease forwards 0.7s;
+    }
+
+    /* Nav pills */
+    .nav-pills {
+      display: flex;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 36px;
+      opacity: 0;
+      animation: fadeUp 0.8s ease forwards 0.9s;
+    }
+
+    .pill {
+      padding: 7px 18px;
+      border: 1px solid var(--border);
+      border-radius: 99px;
+      font-size: 12px;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+      cursor: pointer;
+      transition: all 0.3s ease;
+      background: transparent;
+    }
+
+    .pill:hover, .pill.active {
+      border-color: var(--teal);
+      color: var(--teal);
+      background: rgba(0,201,177,0.07);
+      box-shadow: 0 0 16px rgba(0,201,177,0.15);
+    }
+
+    /* Timeline wrapper */
+    .timeline-wrap {
+      position: relative;
+      z-index: 1;
+      max-width: 900px;
+      margin: 0 auto;
+      padding: 20px 24px 100px;
+    }
+
+    /* Vertical line */
+    .vline {
+      position: absolute;
+      left: 50%;
+      top: 0; bottom: 0;
+      width: 1px;
+      transform: translateX(-50%);
+      background: linear-gradient(to bottom, transparent, var(--teal-dim) 8%, var(--teal-dim) 92%, transparent);
+      opacity: 0.3;
+    }
+
+    /* Event row */
+    .event {
+      display: grid;
+      grid-template-columns: 1fr 40px 1fr;
+      gap: 0;
+      margin-bottom: 56px;
+      opacity: 0;
+      transform: translateY(40px);
+      transition: opacity 0.6s ease, transform 0.6s ease;
+    }
+
+    .event.visible { opacity: 1; transform: translateY(0); }
+
+    /* Even events: content on left */
+    .event:nth-child(even) .event-content { grid-column: 1; grid-row: 1; text-align: right; padding-right: 36px; }
+    .event:nth-child(even) .event-node  { grid-column: 2; grid-row: 1; }
+    .event:nth-child(even) .event-meta  { grid-column: 3; grid-row: 1; padding-left: 36px; padding-top: 8px; }
+
+    /* Odd events: content on right */
+    .event:nth-child(odd) .event-meta    { grid-column: 1; grid-row: 1; text-align: right; padding-right: 36px; padding-top: 8px; }
+    .event:nth-child(odd) .event-node   { grid-column: 2; grid-row: 1; }
+    .event:nth-child(odd) .event-content { grid-column: 3; grid-row: 1; padding-left: 36px; }
+
+    .event-node {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding-top: 10px;
+      gap: 6px;
+    }
+
+    .dot-outer {
+      width: 18px; height: 18px;
+      border-radius: 50%;
+      border: 1.5px solid var(--teal);
+      display: flex; align-items: center; justify-content: center;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      box-shadow: 0 0 0 0 rgba(0,201,177,0);
+      background: var(--bg);
+      flex-shrink: 0;
+    }
+
+    .dot-inner {
+      width: 7px; height: 7px;
+      border-radius: 50%;
+      background: var(--teal);
+      transition: all 0.3s ease;
+    }
+
+    .event:hover .dot-outer,
+    .event.expanded .dot-outer {
+      border-color: var(--cyan);
+      box-shadow: 0 0 0 6px rgba(0,201,177,0.12), 0 0 20px rgba(0,201,177,0.3);
+      transform: scale(1.2);
+    }
+
+    .event:hover .dot-inner,
+    .event.expanded .dot-inner {
+      background: var(--cyan);
+      transform: scale(1.3);
+    }
+
+    /* Meta (date/era) */
+    .event-meta {}
+
+    .era-badge {
+      display: inline-block;
+      font-size: 9px;
+      letter-spacing: 0.25em;
+      text-transform: uppercase;
+      color: var(--teal);
+      background: rgba(0,201,177,0.08);
+      border: 1px solid rgba(0,201,177,0.2);
+      padding: 3px 9px;
+      border-radius: 2px;
+      margin-bottom: 6px;
+    }
+
+    .era-date {
+      font-family: 'Playfair Display', serif;
+      font-size: 1.9rem;
+      color: var(--cyan);
+      font-weight: 400;
+      line-height: 1;
+    }
+
+    /* Content card */
+    .event-content {}
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 20px 22px;
+      cursor: pointer;
+      position: relative;
+      overflow: hidden;
+      transition: border-color 0.3s, box-shadow 0.3s, transform 0.3s;
+    }
+
+    .card::after {
+      content: '';
+      position: absolute;
+      bottom: 0; left: 0; right: 0;
+      height: 2px;
+      background: linear-gradient(90deg, transparent, var(--teal), transparent);
+      opacity: 0;
+      transition: opacity 0.3s;
+    }
+
+    .event:hover .card,
+    .event.expanded .card {
+      border-color: rgba(0,201,177,0.3);
+      box-shadow: 0 8px 40px rgba(0,201,177,0.08);
+    }
+
+    .event.expanded .card::after { opacity: 1; }
+
+    .card-title {
+      font-family: 'Playfair Display', serif;
+      font-size: 1.2rem;
+      font-weight: 400;
+      margin-bottom: 6px;
+      line-height: 1.3;
+    }
+
+    .card-preview {
+      font-size: 12.5px;
+      color: var(--muted);
+      line-height: 1.6;
+    }
+
+    .card-toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      margin-top: 12px;
+      font-size: 11px;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--teal);
+      transition: gap 0.3s;
+    }
+
+    .event:hover .card-toggle { gap: 10px; }
+
+    .arrow {
+      display: inline-block;
+      transition: transform 0.3s;
+    }
+
+    .event.expanded .arrow { transform: rotate(90deg); }
+
+    /* Expanded detail */
+    .card-detail {
+      max-height: 0;
+      overflow: hidden;
+      transition: max-height 0.5s ease, padding 0.3s;
+    }
+
+    .event.expanded .card-detail {
+      max-height: 600px;
+    }
+
+    .detail-inner {
+      border-top: 1px solid var(--border);
+      margin-top: 16px;
+      padding-top: 16px;
+    }
+
+    .detail-inner p {
+      font-size: 13.5px;
+      line-height: 1.8;
+      color: var(--muted);
+      margin-bottom: 12px;
+    }
+
+    .detail-inner p:last-child { margin-bottom: 0; }
+
+    .highlight-box {
+      background: rgba(0,201,177,0.05);
+      border-left: 2px solid var(--teal);
+      padding: 12px 16px;
+      border-radius: 0 4px 4px 0;
+      margin-top: 12px;
+    }
+
+    .highlight-box p {
+      font-size: 12.5px;
+      color: var(--text);
+      margin: 0;
+    }
+
+    .tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 14px;
+    }
+
+    .tag {
+      font-size: 10px;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      padding: 3px 10px;
+      border-radius: 99px;
+      border: 1px solid var(--border);
+      color: var(--muted);
+    }
+
+    /* Footer ornament */
+    .footer-orn {
+      text-align: center;
+      padding-bottom: 60px;
+      position: relative;
+      z-index: 1;
+      opacity: 0;
+      animation: fadeUp 1s ease forwards 2s;
+    }
+
+    .orn-row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+    }
+
+    .orn-line {
+      width: 70px;
+      height: 1px;
+      background: linear-gradient(90deg, transparent, var(--teal-dim));
+    }
+
+    .orn-line.r { background: linear-gradient(270deg, transparent, var(--teal-dim)); }
+
+    .orn-hex {
+      width: 8px; height: 8px;
+      background: var(--teal);
+      clip-path: polygon(50% 0%, 100% 25%, 100% 75%, 50% 100%, 0% 75%, 0% 25%);
+    }
+
+    /* Responsive */
+    @media (max-width: 640px) {
+      .vline { left: 22px; }
+      .event {
+        grid-template-columns: 44px 1fr;
+        grid-template-rows: auto auto;
+      }
+      .event:nth-child(even) .event-content,
+      .event:nth-child(odd) .event-content {
+        grid-column: 2; grid-row: 2;
+        text-align: left; padding-left: 0; padding-right: 0;
+      }
+      .event:nth-child(even) .event-node,
+      .event:nth-child(odd) .event-node {
+        grid-column: 1; grid-row: 1 / 3;
+        justify-content: flex-start; padding-top: 10px;
+      }
+      .event:nth-child(even) .event-meta,
+      .event:nth-child(odd) .event-meta {
+        grid-column: 2; grid-row: 1;
+        text-align: left; padding-left: 0; padding-right: 0;
+        margin-bottom: 10px;
+      }
+    }
+
+    @keyframes fadeUp {
+      to { opacity: 1; transform: translateY(0); }
+    }
+  </style>
+</head>
+<body>
+
+<div class="particles" id="particles"></div>
+
+<header>
+  <p class="label">Subtanciacion del Juicio de Amparo</p>
+  <h1>Una <span>Historia</span><br>del Proceso</h1>
+  <p class="subtitle">Licenciatura en Derecho Grupo: 701</p>
+
+  <div class="nav-pills">
+    <button class="pill active" onclick="filterAll()">Todos</button>
+    <button class="pill" onclick="filterBy('ciencia')">Expediente Inicial</button>
+    <button class="pill" onclick="filterBy('biologia')">Expediente Incidental</button>
+    <button class="pill" onclick="filterBy('ambiente')">Expediente Inicial</button>
+  </div>
+</header>
+
+<div class="timeline-wrap">
+  <div class="vline"></div>
+
+  <!-- 1. Hipótesis vs Teoría -->
+  <div class="event visible" data-tag="ciencia">
+    <div class="event-meta">
+      <div class="era-badge">Expediente inicial</div>
+      <div class="era-date">Paso 1</div>
+    </div>
+    <div class="event-node">
+      <div class="dot-outer" onclick="toggleEvent(this)"><div class="dot-inner"></div></div>
+    </div>
+    <div class="event-content">
+      <div class="card" onclick="toggleEvent(this.parentElement.previousElementSibling.querySelector('.dot-outer'))">
+        <div class="card-title">Presentación de la Demanda</div>
+        <p class="card-preview">El quejoso presenta su demanda ante el Juzgado de Distrito correspondiente.</p>
+        <span class="card-toggle">Explorar <span class="arrow">→</span></span>
+        <div class="card-detail">
+          <div class="detail-inner">
+            <p>Es el acto mediante el cual el quejoso acude ante el órgano jurisdiccional para solicitar la protección de la Justicia Federal, porque considera que una autoridad ha vulnerado sus derechos humanos o constitucionales.</p>
+            <div class="highlight-box">
+              <p>📂 La demanda debe contener, entre otros elementos:
+- Nombre y domicilio del quejoso.
+- Nombre del tercero interesado, si lo conoce.
+- Autoridades responsables.
+- Acto reclamado.
+- Antecedentes del acto reclamado.
+- Derechos humanos que considera violados.
+- Conceptos de violación.
+- Pruebas, cuando corresponda.
+La demanda puede presentarse por escrito o mediante los medios electrónicos autorizados.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+<div class="event visible" data-tag="ciencia">
+    <div class="event-meta">
+      <div class="era-badge">Expediente inicial</div>
+      <div class="era-date">Paso 2</div>
+    </div>
+    <div class="event-node">
+      <div class="dot-outer" onclick="toggleEvent(this)"><div class="dot-inner"></div></div>
+    </div>
+    <div class="event-content">
+      <div class="card" onclick="toggleEvent(this.parentElement.previousElementSibling.querySelector('.dot-outer'))">
+        <div class="card-title">Recepción y Registro</div>
+        <p class="card-preview">Consiste en recibir formalmente la demanda en el órgano jurisdiccional correspondiente.</p>
+        <span class="card-toggle">Explorar <span class="arrow">→</span></span>
+        <div class="card-detail">
+          <div class="detail-inner">
+            <p>Una vez recibida, se registra en el sistema de control judicial y se le asigna un número de expediente, con el cual se identificarán todas las actuaciones posteriores.</p>
+            <div class="highlight-box">
+              <p>📥 En esta etapa también se verifica la documentación presentada y se deja constancia de la fecha de recepción.
+
+Ejemplo: El juzgado recibe la demanda, registra su ingreso y le asigna el expediente número 125/2026.
+
+Finalidad: Tener un control oficial del juicio y de todas las actuaciones que se realicen.
+
+Fundamento jurídico: Artículo 112 de la Ley de Amparo.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+<div class="event visible" data-tag="ciencia">
+    <div class="event-meta">
+      <div class="era-badge">Expediente inicial</div>
+      <div class="era-date">Paso 3</div>
+    </div>
+    <div class="event-node">
+      <div class="dot-outer" onclick="toggleEvent(this)"><div class="dot-inner"></div></div>
+    </div>
+    <div class="event-content">
+      <div class="card" onclick="toggleEvent(this.parentElement.previousElementSibling.querySelector('.dot-outer'))">
+        <div class="card-title">Turno al Juzgado</div>
+        <p class="card-preview">Se asigna al órgano jurisdiccional que conocerá del asunto.</p>
+        <span class="card-toggle">Explorar <span class="arrow">→</span></span>
+        <div class="card-detail">
+          <div class="detail-inner">
+            <p>Es el procedimiento administrativo mediante el cual la demanda se asigna al órgano jurisdiccional que deberá conocer del asunto.</p>
+            <div class="highlight-box">
+              <p>🏛️ Se determina qué Juzgado de Distrito será responsable de estudiar la demanda y resolver las cuestiones relacionadas con el juicio.
+
+El turno permite distribuir los asuntos de manera organizada y conforme a las reglas de competencia y distribución judicial.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+<div class="event visible" data-tag="ciencia">
+    <div class="event-meta">
+      <div class="era-badge">Expediente inicial</div>
+      <div class="era-date">Paso 4</div>
+    </div>
+    <div class="event-node">
+      <div class="dot-outer" onclick="toggleEvent(this)"><div class="dot-inner"></div></div>
+    </div>
+    <div class="event-content">
+      <div class="card" onclick="toggleEvent(this.parentElement.previousElementSibling.querySelector('.dot-outer'))">
+        <div class="card-title">Estudio de la Demanda</div>
+        <p class="card-preview">El juez analiza si cumple con los requisitos legales.</p>
+        <span class="card-toggle">Explorar <span class="arrow">→</span></span>
+        <div class="card-detail">
+          <div class="detail-inner">
+            <p>Una vez que el juez recibe el expediente, realiza una revisión jurídica de la demanda para comprobar que cumpla con los requisitos establecidos en la Ley de Amparo.</p>
+            <div class="highlight-box">
+              <p>🔍 Durante esta revisión analiza:</p>
+              <p>-Si el quejoso tiene legitimación para promover.</p>
+              <p>-Si identifica correctamente a las autoridades responsables.</p>
+              <p>-Si señala claramente el acto reclamado.</p>
+              <p>-Si expone los antecedentes y conceptos de violación.</p>
+              <p>-Si se encuentra dentro del plazo legal para promover.</p>
+              <p>-Si existe alguna causa de improcedencia manifiesta e indudable.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+<div class="event visible" data-tag="ciencia">
+    <div class="event-meta">
+      <div class="era-badge">Expediente inicial</div>
+      <div class="era-date">Paso 5</div>
+    </div>
+    <div class="event-node">
+      <div class="dot-outer" onclick="toggleEvent(this)"><div class="dot-inner"></div></div>
+    </div>
+    <div class="event-content">
+      <div class="card" onclick="toggleEvent(this.parentElement.previousElementSibling.querySelector('.dot-outer'))">
+        <div class="card-title">Acuerdo Inicial</div>
+        <p class="card-preview"> El juez puede; Admitir la demanda, Prevenir al quejoso para que corrija omisiones o errores, Desechar la demanda si existe una causa manifiesta e indudable de improcedencia.</p>
+        <span class="card-toggle">Explorar <span class="arrow">→</span></span>
+        <div class="card-detail">
+          <div class="detail-inner">
+            <p>Es la primera determinación judicial sobre la procedencia de la demanda. Después de analizarla, el juez puede emitir tres tipos de acuerdos</p>
+            <div class="highlight-box">
+              <p>📑 A) Admisión de la demanda</p> 
+              <p>Se dicta cuando la demanda reúne los requisitos legales y no existe una causa manifiesta de improcedencia.
+
+Con la admisión comienza formalmente la tramitación judicial del asunto. El juez ordena solicitar los informes justificados, notificar al tercero interesado, señalar fecha para la audiencia constitucional y tramitar la suspensión cuando corresponda.</p>
+              <p>B) Prevención de la demanda</p>
+              <p>Se dicta cuando existen errores, omisiones o requisitos que necesitan corregirse.
+
+El juez señala claramente qué debe corregir el quejoso y le concede un plazo de cinco días para hacerlo.
+
+Si no cumple con la prevención, la demanda se tendrá por no presentada.</p>
+              <p>C) Desechamiento de la demanda</p>
+              <p>Ocurre cuando el juez encuentra una causa manifiesta e indudable de improcedencia.
+
+En este caso, el juicio no continúa porque existe un impedimento legal para su tramitación.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+<div class="event visible" data-tag="ciencia">
+    <div class="event-meta">
+      <div class="era-badge">Expediente inicial</div>
+      <div class="era-date">Paso 6</div>
+    </div>
+    <div class="event-node">
+      <div class="dot-outer" onclick="toggleEvent(this)"><div class="dot-inner"></div></div>
+    </div>
+    <div class="event-content">
+      <div class="card" onclick="toggleEvent(this.parentElement.previousElementSibling.querySelector('.dot-outer'))">
+        <div class="card-title">Solicitud de Informes Justificados</div>
+        <p class="card-preview">Se requiere a las autoridades responsables para que informen sobre la existencia y fundamentación del acto reclamado.</p>
+        <span class="card-toggle">Explorar <span class="arrow">→</span></span>
+        <div class="card-detail">
+          <div class="detail-inner">
+            <p>Una vez admitida la demanda, el juez solicita a las autoridades responsables que rindan un informe justificado.</p>
+            <div class="highlight-box">
+              <p>📩 En este documento, las autoridades deben explicar:</p>
+                <p>-Si es cierto o no el acto reclamado.</p> 
+              <p>-Cuáles fueron los motivos de su actuación.</p>
+              <p>-Qué fundamentos legales utilizaron.</p>
+              <p>-Por qué consideran que su actuación fue legal o constitucional.</p>
+              <p>-Qué documentos respaldan su actuación.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+<div class="event visible" data-tag="ciencia">
+    <div class="event-meta">
+      <div class="era-badge">Expediente inicial</div>
+      <div class="era-date">Paso 7</div>
+    </div>
+    <div class="event-node">
+      <div class="dot-outer" onclick="toggleEvent(this)"><div class="dot-inner"></div></div>
+    </div>
+    <div class="event-content">
+      <div class="card" onclick="toggleEvent(this.parentElement.previousElementSibling.querySelector('.dot-outer'))">
+        <div class="card-title">Emplazamiento al Tercero Interesado</div>
+        <p class="card-preview">Se le notifica para que pueda comparecer al juicio.</p>
+        <span class="card-toggle">Explorar <span class="arrow">→</span></span>
+        <div class="card-detail">
+          <div class="detail-inner">
+            <p>Consiste en hacer del conocimiento del tercero interesado que existe un juicio de amparo en el que puede verse afectado alguno de sus derechos.</p>
+            <div class="highlight-box">
+              <p>📬 El tercero interesado es aquella persona que tiene un interés jurídico en que subsista el acto reclamado o que puede resultar afectada por la resolución del juicio.
+
+Al ser notificado, puede comparecer, formular manifestaciones, ofrecer pruebas y defender sus intereses.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+<div class="event visible" data-tag="ciencia">
+    <div class="event-meta">
+      <div class="era-badge">Expediente inicial</div>
+      <div class="era-date">Paso 8</div>
+    </div>
+    <div class="event-node">
+      <div class="dot-outer" onclick="toggleEvent(this)"><div class="dot-inner"></div></div>
+    </div>
+    <div class="event-content">
+      <div class="card" onclick="toggleEvent(this.parentElement.previousElementSibling.querySelector('.dot-outer'))">
+        <div class="card-title">Señalamiento de Audiencia Constitucional</div>
+        <p class="card-preview">Se establece fecha y hora para su celebración.</p>
+        <span class="card-toggle">Explorar <span class="arrow">→</span></span>
+        <div class="card-detail">
+          <div class="detail-inner">
+            <p>Es el acto mediante el cual el juez establece el día y la hora en que se celebrará la audiencia constitucional.</p>
+            <div class="highlight-box">
+              <p>⚖️ Esta audiencia tiene como finalidad examinar los elementos del expediente, recibir las pruebas, escuchar los alegatos y resolver el conflicto constitucional.
+
+Como regla general, debe señalarse dentro de los 30 días siguientes a la admisión de la demanda. Cuando exista causa fundada y suficiente, puede celebrarse dentro de un plazo adicional que no exceda de otros 30 días.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+
+
+  <!-- 2. Macromoléculas -->
+  <div class="event visible" data-tag="biologia">
+    <div class="event-content">
+      <div class="card" onclick="toggleEvent(this.parentElement.nextElementSibling.querySelector('.dot-outer'))">
+        <div class="card-title">Apertura del expediente incidental</div>
+        <p class="card-preview">Se abre incidente de suspencion del acto reclamado.</p>
+        <span class="card-toggle">Explorar <span class="arrow">→</span></span>
+        <div class="card-detail">
+          <div class="detail-inner">
+            <p>La apertura del incidente de suspensión es el acto procesal mediante el cual el Juzgado de Distrito crea un expediente separado del expediente principal del juicio de amparo, con la finalidad de estudiar y resolver si debe suspenderse temporalmente el acto reclamado.</p>
+           
+            <div class="highlight-box">
+              <p>📂 Su objetivo principal es evitar que el acto de autoridad continúe ejecutándose y ocasione daños al quejoso mientras se resuelve el juicio de amparo.</p>
+            </div>
+       
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="event-node">
+      <div class="dot-outer" onclick="toggleEvent(this)"><div class="dot-inner"></div></div>
+    </div>
+    <div class="event-meta">
+      <div class="era-badge">Expediente Incidental</div>
+      <div class="era-date">Paso 9</div>
+    </div>
+  </div>
+
+  <!-- 3. Membranas -->
+  <div class="event visible" data-tag="biologia">
+    <div class="event-meta">
+
+      <div class="era-date">Paso 10</div>
+    </div>
+    <div class="event-node">
+      <div class="dot-outer" onclick="toggleEvent(this)"><div class="dot-inner"></div></div>
+    </div>
+    <div class="event-content">
+      <div class="card" onclick="toggleEvent(this.parentElement.previousElementSibling.querySelector('.dot-outer'))">
+        <div class="card-title">Suspensión provisional del acto reclamado</div>
+        <p class="card-preview">El juez decide si concede o niega provisionalmente la suspensión del acto reclamado. Si la concede, establece sus efectos y condiciones.</p>
+        <span class="card-toggle">Explorar <span class="arrow">→</span></span>
+        <div class="card-detail">
+          <div class="detail-inner">
+            <p>El juez de distrito solocita a la autoridad responsable el informe previo y califica de legal o ilegal el acto reclamado, en caso de legal no se emite la suspencion del acto, caso contrario se supendera el acto reclamado.</p>
+            <div class="highlight-box">
+              <p>🚨 Es una medida temporal que dicta el juez para evitar que el acto reclamado se ejecute o continúe produciendo consecuencias mientras se celebra la audiencia incidental y se decide sobre la suspensión definitiva.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 4. Teoría Endosimbiótica -->
+  <div class="event visible" data-tag="biologia">
+    <div class="event-content">
+      <div class="card" onclick="toggleEvent(this.parentElement.nextElementSibling.querySelector('.dot-outer'))">
+        <div class="card-title">Señalamiento de audiencia incidental</div>
+        <p class="card-preview">Se fija fecha y hora para celebrar la audiencia incidental, que debe efectuarse dentro de los cinco días siguientes.</p>
+        <span class="card-toggle">Explorar <span class="arrow">→</span></span>
+        <div class="card-detail">
+          <div class="detail-inner">
+            <p>Una vez que se dicta el auto inicial, el juez establece la fecha y hora en que se llevará a cabo la audiencia incidental.</p>
+            <div class="highlight-box">
+              <p>📄 Esta audiencia sirve para revisar los informes de las autoridades, analizar las pruebas y escuchar los argumentos de las partes antes de decidir si procede la suspensión definitiva.
+
+La audiencia debe celebrarse dentro del plazo de cinco días..</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="event-node">
+      <div class="dot-outer" onclick="toggleEvent(this)"><div class="dot-inner"></div></div>
+    </div>
+    <div class="event-meta">
+      <div class="era-date">Paso 11</div>
+    </div>
+  </div>
+
+  <!-- 2. Macromoléculas -->
+  <div class="event visible" data-tag="biologia">
+    <div class="event-content">
+      <div class="card" onclick="toggleEvent(this.parentElement.nextElementSibling.querySelector('.dot-outer'))">
+        <div class="card-title">Señalamiento de Audiencia Incidental</div>
+        <p class="card-preview">Se fija fecha y hora para celebrar la audiencia incidental, que debe efectuarse dentro de los cinco días siguientes.</p>
+        <span class="card-toggle">Explorar <span class="arrow">→</span></span>
+        <div class="card-detail">
+          <div class="detail-inner">
+            <p>Es la determinación mediante la cual el juez establece la fecha y hora para celebrar la audiencia incidental.</p>
+           
+            <div class="highlight-box">
+              <p>📅 Esta audiencia permite examinar los informes previos, las pruebas y los argumentos de las partes antes de resolver la suspensión definitiva.
+
+Debe celebrarse dentro de los cinco días siguientes, conforme al artículo 138 de la Ley de Amparo.</p>
+            </div>
+       
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="event-node">
+      <div class="dot-outer" onclick="toggleEvent(this)"><div class="dot-inner"></div></div>
+    </div>
+    <div class="event-meta">
+      <div class="era-badge">Expediente Incidental</div>
+      <div class="era-date">Paso 12</div>
+    </div>
+  </div>
+
+  <!-- 2. Macromoléculas -->
+  <div class="event visible" data-tag="biologia">
+    <div class="event-content">
+      <div class="card" onclick="toggleEvent(this.parentElement.nextElementSibling.querySelector('.dot-outer'))">
+        <div class="card-title">Solicitud del Informe Previo</div>
+        <p class="card-preview">Se solicita a las autoridades responsables que informen si son ciertos los actos reclamados. Deben rendirlo dentro de las 48 horas siguientes</p>
+        <span class="card-toggle">Explorar <span class="arrow">→</span></span>
+        <div class="card-detail">
+          <div class="detail-inner">
+            <p>El juez solicita a las autoridades responsables que rindan un informe previo sobre la existencia del acto reclamado y las razones relacionadas con la procedencia de la suspensión.</p>
+           
+            <div class="highlight-box">
+              <p>📩 En este informe, las autoridades deben manifestar si son ciertos o no los actos reclamados y proporcionar la información necesaria para que el juez pueda resolver.
+
+El plazo para rendirlo es de 48 horas.</p>
+            </div>
+       
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="event-node">
+      <div class="dot-outer" onclick="toggleEvent(this)"><div class="dot-inner"></div></div>
+    </div>
+    <div class="event-meta">
+      <div class="era-badge">Expediente Incidental</div>
+      <div class="era-date">Paso 13</div>
+    </div>
+  </div>
+
+  <!-- 2. Macromoléculas -->
+  <div class="event visible" data-tag="biologia">
+    <div class="event-content">
+      <div class="card" onclick="toggleEvent(this.parentElement.nextElementSibling.querySelector('.dot-outer'))">
+        <div class="card-title">Recepción del Informe Previo</div>
+        <p class="card-preview">El juzgado recibe los informes y los agrega al expediente incidental.</p>
+        <span class="card-toggle">Explorar <span class="arrow">→</span></span>
+        <div class="card-detail">
+          <div class="detail-inner">
+            <p>Consiste en recibir los informes presentados por las autoridades responsables y agregarlos al expediente incidental.</p>
+           
+            <div class="highlight-box">
+              <p>📥 El juez analiza su contenido para conocer la postura de las autoridades y determinar si existen elementos que permitan conceder la suspensión definitiva.
+
+Si la autoridad no presenta el informe, se presume cierto el acto reclamado para resolver sobre la suspensión, salvo prueba en contrario.</p>
+            </div>
+       
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="event-node">
+      <div class="dot-outer" onclick="toggleEvent(this)"><div class="dot-inner"></div></div>
+    </div>
+    <div class="event-meta">
+      <div class="era-badge">Expediente Incidental</div>
+      <div class="era-date">Paso 14</div>
+    </div>
+  </div>
+
+  <!-- 2. Macromoléculas -->
+  <div class="event visible" data-tag="biologia">
+    <div class="event-content">
+      <div class="card" onclick="toggleEvent(this.parentElement.nextElementSibling.querySelector('.dot-outer'))">
+        <div class="card-title">Ofrecimiento y Admisión de Pruebas</div>
+        <p class="card-preview">Se admiten las pruebas documentales y de inspección judicial. En los casos especiales previstos por la ley también puede admitirse la testimonial.</p>
+        <span class="card-toggle">Explorar <span class="arrow">→</span></span>
+        <div class="card-detail">
+          <div class="detail-inner">
+            <p>La apertura del incidente de suspensión es el acto procesal mediante el cual el Juzgado de Distrito crea un expediente separado del expediente principal del juicio de amparo, con la finalidad de estudiar y resolver si debe suspenderse temporalmente el acto reclamado.</p>
+           
+            <div class="highlight-box">
+              <p>📑 En esta etapa las partes presentan los elementos probatorios que consideran necesarios para demostrar la existencia del acto reclamado y justificar la procedencia de la suspensión.</p>
+              <p>Las pruebas que pueden admitirse en el incidente son principalmente:</p>
+              <p>-Documentales: contratos, oficios, resoluciones, fotografías y otros documentos.</p>
+              <p>-Inspección judicial: permite que el juez examine directamente un lugar, objeto o situación.</p>
+              <p>-Testimonial: únicamente en los casos especiales previstos por la ley.</p>
+              <p>El juez analiza las pruebas y determina cuáles son pertinentes y legalmente admisibles</p>
+            </div>
+       
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="event-node">
+      <div class="dot-outer" onclick="toggleEvent(this)"><div class="dot-inner"></div></div>
+    </div>
+    <div class="event-meta">
+      <div class="era-badge">Expediente Incidental</div>
+      <div class="era-date">Paso 15</div>
+    </div>
+  </div>
+
+  <!-- 2. Macromoléculas -->
+  <div class="event visible" data-tag="biologia">
+    <div class="event-content">
+      <div class="card" onclick="toggleEvent(this.parentElement.nextElementSibling.querySelector('.dot-outer'))">
+        <div class="card-title">Audiencia Incidental</div>
+        <p class="card-preview">Se revisan los informes previos, se reciben las pruebas y se escuchan los alegatos de las partes.</p>
+        <span class="card-toggle">Explorar <span class="arrow">→</span></span>
+        <div class="card-detail">
+          <div class="detail-inner">
+            <p>Es la diligencia judicial en la que se examinan los informes previos, se reciben las pruebas admitidas y se escuchan los argumentos de las partes.</p>
+           
+            <div class="highlight-box">
+              <p>⚖️ Durante su desarrollo:</p>
+              <P>-Se revisan los informes previos.</P>
+              <P>Se reciben las pruebas correspondientes.</P>
+              <P>-Se examinan los documentos y demás elementos probatorios.</P>
+              <P>-Se escuchan los alegatos de las partes.</P>
+              <P>-El juez analiza si procede conceder la suspensión definitiva.</P>
+            </div>
+       
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="event-node">
+      <div class="dot-outer" onclick="toggleEvent(this)"><div class="dot-inner"></div></div>
+    </div>
+    <div class="event-meta">
+      <div class="era-badge">Expediente Incidental</div>
+      <div class="era-date">Paso 16</div>
+    </div>
+  </div>
+
+  <!-- 2. Macromoléculas -->
+  <div class="event visible" data-tag="biologia">
+    <div class="event-content">
+      <div class="card" onclick="toggleEvent(this.parentElement.nextElementSibling.querySelector('.dot-outer'))">
+        <div class="card-title">Resolución de Suspensión Definitiva</div>
+        <p class="card-preview">El juez determina si concede o niega la suspensión definitiva del acto reclamado.</p>
+        <span class="card-toggle">Explorar <span class="arrow">→</span></span>
+        <div class="card-detail">
+          <div class="detail-inner">
+            <p>Es la decisión que dicta el juez después de analizar los informes, las pruebas y los argumentos presentados en la audiencia incidental.</p>
+           
+            <div class="highlight-box">
+              <p>📜 Puede determinar:</p>
+              <P>-Conceder la suspensión definitiva: se mantiene detenido el acto reclamado bajo las condiciones establecidas.</P>
+              <P>-Negar la suspensión definitiva: no se concede la protección cautelar solicitada.</P>
+              <P>-Declarar sin materia el incidente: cuando se actualiza el supuesto legal correspondiente.</P>
+            </div>
+       
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="event-node">
+      <div class="dot-outer" onclick="toggleEvent(this)"><div class="dot-inner"></div></div>
+    </div>
+    <div class="event-meta">
+      <div class="era-badge">Expediente Incidental</div>
+      <div class="era-date">Paso 17</div>
+    </div>
+  </div>
+
+  <!-- 2. Macromoléculas -->
+  <div class="event visible" data-tag="biologia">
+    <div class="event-content">
+      <div class="card" onclick="toggleEvent(this.parentElement.nextElementSibling.querySelector('.dot-outer'))">
+        <div class="card-title"> Fijación de Garantías y Condiciones</div>
+        <p class="card-preview">Si se concede la suspensión, el juez puede establecer una garantía para proteger los posibles derechos de terceros y determinar las condiciones para que la medida surta efectos.</p>
+        <span class="card-toggle">Explorar <span class="arrow">→</span></span>
+        <div class="card-detail">
+          <div class="detail-inner">
+            <p>Cuando se concede la suspensión, el juez puede establecer garantías y condiciones para proteger los derechos de las partes involucradas.</p>
+           
+            <div class="highlight-box">
+              <p>🛡️ La garantía tiene como finalidad responder por los posibles daños y perjuicios que la suspensión pudiera ocasionar al tercero interesado si el quejoso no obtiene una sentencia favorable.
+
+También pueden establecerse medidas para conservar la materia del juicio y evitar afectaciones al interés social</p>
+            </div>
+       
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="event-node">
+      <div class="dot-outer" onclick="toggleEvent(this)"><div class="dot-inner"></div></div>
+    </div>
+    <div class="event-meta">
+      <div class="era-badge">Expediente Incidental</div>
+      <div class="era-date">Paso 18</div>
+    </div>
+  </div>
+
+  <!-- 5. Cambio Climático en Córdoba -->
+  <div class="event visible" data-tag="ambiente">
+    <div class="event-meta">
+      <div class="era-badge">Expediente Inicial</div>
+      <div class="era-date">Paso 19</div>
+    </div>
+    <div class="event-node">
+      <div class="dot-outer" onclick="toggleEvent(this)"><div class="dot-inner"></div></div>
+    </div>
+    <div class="event-content">
+      <div class="card" onclick="toggleEvent(this.parentElement.previousElementSibling.querySelector('.dot-outer'))">
+        <div class="card-title">Recepción de Informes Justificados</div>
+        <p class="card-preview">Las autoridades responsables presentan sus informes justificados, explicando si existe el acto reclamado y exponiendo sus fundamentos y motivos.</p>
+        <span class="card-toggle">Explorar <span class="arrow">→</span></span>
+        <div class="card-detail">
+          <div class="detail-inner">
+            <p>Consiste en recibir los informes que presentan las autoridades responsables para explicar y justificar legalmente el acto reclamado.</p>
+            <div class="highlight-box">
+              <p>📩 En estos documentos, las autoridades exponen los motivos de su actuación, las disposiciones legales que utilizaron y las pruebas documentales que respaldan su decisión.
+
+El plazo ordinario para presentarlos es de 15 días, con posibilidad de ampliación por otros 10 días.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+<!-- 5. Cambio Climático en Córdoba -->
+  <div class="event visible" data-tag="ambiente">
+    <div class="event-meta">
+      <div class="era-badge">Expediente Inicial</div>
+      <div class="era-date">Paso 20</div>
+    </div>
+    <div class="event-node">
+      <div class="dot-outer" onclick="toggleEvent(this)"><div class="dot-inner"></div></div>
+    </div>
+    <div class="event-content">
+      <div class="card" onclick="toggleEvent(this.parentElement.previousElementSibling.querySelector('.dot-outer'))">
+        <div class="card-title">Vista a las Partes</div>
+        <p class="card-preview">Se da conocimiento a las partes de los informes justificados para que puedan manifestar lo que a su derecho convenga.</p>
+        <span class="card-toggle">Explorar <span class="arrow">→</span></span>
+        <div class="card-detail">
+          <div class="detail-inner">
+            <p>Una vez que se reciben los informes justificados, el juzgado da conocimiento de su contenido a las partes para que puedan revisarlos y manifestar lo que consideren conveniente.</p>
+            <div class="highlight-box">
+              <p>👀 Esto permite que el quejoso conozca los argumentos de las autoridades y pueda controvertirlos.
+
+También permite al tercero interesado conocer la información incorporada al expediente.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+<!-- 5. Cambio Climático en Córdoba -->
+  <div class="event visible" data-tag="ambiente">
+    <div class="event-meta">
+      <div class="era-badge">Expediente Inicial</div>
+      <div class="era-date">Paso 21</div>
+    </div>
+    <div class="event-node">
+      <div class="dot-outer" onclick="toggleEvent(this)"><div class="dot-inner"></div></div>
+    </div>
+    <div class="event-content">
+      <div class="card" onclick="toggleEvent(this.parentElement.previousElementSibling.querySelector('.dot-outer'))">
+        <div class="card-title">Integración de las Constancias</div>
+        <p class="card-preview">Se agregan al expediente principal los documentos, informes y demás actuaciones relacionadas con el juicio.</p>
+        <span class="card-toggle">Explorar <span class="arrow">→</span></span>
+        <div class="card-detail">
+          <div class="detail-inner">
+            <p>Consiste en incorporar y organizar todos los documentos y actuaciones que forman parte del expediente principal.</p>
+            <div class="highlight-box">
+              <p>📂 Entre ellos se encuentran:</p>
+              <P>-Demanda de amparo.</P>
+              <P>-Acuerdos judiciales.</P>
+              <P>-Notificaciones.</P>
+              <P>-Informes justificados.</P>
+              <P>-Documentos presentados por las partes.</P>
+              <P>-Constancias de actuaciones procesales.</P>
+              <P>-Pruebas y demás elementos relacionados con el juicio.</P>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+<!-- 5. Cambio Climático en Córdoba -->
+  <div class="event visible" data-tag="ambiente">
+    <div class="event-meta">
+      <div class="era-badge">Expediente Inicial</div>
+      <div class="era-date">Paso 22</div>
+    </div>
+    <div class="event-node">
+      <div class="dot-outer" onclick="toggleEvent(this)"><div class="dot-inner"></div></div>
+    </div>
+    <div class="event-content">
+      <div class="card" onclick="toggleEvent(this.parentElement.previousElementSibling.querySelector('.dot-outer'))">
+        <div class="card-title">Ofrecimiento de Pruebas</div>
+        <p class="card-preview"> Las partes ofrecen las pruebas que consideren necesarias para demostrar sus argumentos.</p>
+        <span class="card-toggle">Explorar <span class="arrow">→</span></span>
+        <div class="card-detail">
+          <div class="detail-inner">
+            <p>Es la etapa en la que las partes presentan los elementos probatorios que consideran necesarios para demostrar sus afirmaciones.</p>
+            <div class="highlight-box">
+              <p>📑 Pueden ofrecer pruebas documentales, testimoniales, periciales, inspecciones judiciales y otras permitidas por la ley.
+
+La finalidad de las pruebas es demostrar la existencia de los hechos relacionados con el acto reclamado y aportar elementos para resolver el conflicto.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+<!-- 5. Cambio Climático en Córdoba -->
+  <div class="event visible" data-tag="ambiente">
+    <div class="event-meta">
+      <div class="era-badge">Expediente Inicial</div>
+      <div class="era-date">Paso 23</div>
+    </div>
+    <div class="event-node">
+      <div class="dot-outer" onclick="toggleEvent(this)"><div class="dot-inner"></div></div>
+    </div>
+    <div class="event-content">
+      <div class="card" onclick="toggleEvent(this.parentElement.previousElementSibling.querySelector('.dot-outer'))">
+        <div class="card-title">Audiencia Constitucional</div>
+        <p class="card-preview"> Se desarrolla la audiencia en la que se relacionan las constancias, se desahogan las pruebas, se reciben los alegatos y se deja el asunto en estado de resolución.</p>
+        <span class="card-toggle">Explorar <span class="arrow">→</span></span>
+        <div class="card-detail">
+          <div class="detail-inner">
+            <p>Posterior a esta audiencia el juez dicta sentencia en esta sentencia se especifica si se concede o no el amparo, para que posteriormente se notifique de dicha sentecia.</p>
+            <div class="highlight-box">
+              <p>⚖️ Si alguna de las partes está inconforme y se actualizan los supuestos legales, puede interponer el recurso correspondiente.</p>
+              <p>Declaración de ejecutoria: La sentencia adquiere firmeza cuando ya no admite recurso o cuando se resuelve el medio de impugnación correspondiente.</p>
+              <p>Cumplimiento de la sentencia: Si se concede el amparo, se requiere a las autoridades responsables para que cumplan con lo ordenado por el órgano jurisdiccional.</p>
+              <p>Archivo del expediente: Una vez cumplida la sentencia o determinada legalmente la inexistencia de materia para su ejecución, se ordena el archivo del asunto.</p>
+            </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+
+  </div>
+
+<div class="footer-orn">
+  <div class="orn-row">
+    <div class="orn-line"></div>
+    <div class="orn-hex"></div>
+    <div class="orn-line r"></div>
+  </div>
+  <p style="margin-top:14px;font-size:11px;color:var(--muted);letter-spacing:0.1em;">Amparo · Grupo 701 · Licenciatura en Derecho</p>
+<p style="margin-top:14px;font-size:11px;color:var(--muted);letter-spacing:0.1em;">Si el Derecho fuera facil se llamaria Pedagogia-Daniel 2006-2026</p>
+
+
+</div>
+
+<script>
+  // Particles
+  const container = document.getElementById('particles');
+  for (let i = 0; i < 18; i++) {
+    const p = document.createElement('div');
+    p.className = 'particle';
+    const size = Math.random() * 3 + 1;
+    p.style.cssText = `
+      width:${size}px; height:${size}px;
+      left:${Math.random()*100}%;
+      animation-duration:${12+Math.random()*18}s;
+      animation-delay:${Math.random()*12}s;
+      opacity:0;
+    `;
+    container.appendChild(p);
+  }
+
+  // Toggle event expansion
+  function toggleEvent(dotOuter) {
+    const event = dotOuter.closest('.event');
+    const wasExpanded = event.classList.contains('expanded');
+    // Close all
+    document.querySelectorAll('.event.expanded').forEach(e => e.classList.remove('expanded'));
+    if (!wasExpanded) event.classList.add('expanded');
+  }
+
+  // Filter pills
+  function filterAll() {
+    document.querySelectorAll('.event').forEach(e => {
+      e.style.display = 'grid';
+      setTimeout(() => e.classList.add('visible'), 10);
+    });
+    setActivePill(0);
+  }
+
+  function filterBy(tag) {
+    document.querySelectorAll('.event').forEach(e => {
+      if (e.dataset.tag === tag) {
+        e.style.display = 'grid';
+        setTimeout(() => e.classList.add('visible'), 10);
+      } else {
+        e.classList.remove('visible');
+        setTimeout(() => e.style.display = 'none', 400);
+      }
+    });
+    const idx = ['ciencia','biologia','ambiente'].indexOf(tag) + 1;
+    setActivePill(idx);
+  }
+
+  function setActivePill(idx) {
+    document.querySelectorAll('.pill').forEach((p,i) => p.classList.toggle('active', i === idx));
+  }
+
+  // Scroll reveal
+  const observer = new IntersectionObserver((entries) => {
+    entries.forEach(entry => {
+      if (entry.isIntersecting) entry.target.classList.add('visible');
+    });
+  }, { threshold: 0.15 });
+
+  document.querySelectorAll('.event').forEach(e => observer.observe(e));
+</script>
+</body>
+</html>
